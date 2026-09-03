@@ -1,0 +1,3 @@
+Milvus is a vector database built for scalable similarity search.
+It supports multiple indexing algorithms like IVF_FLAT, HNSW, etc.
+It is widely used in RAG systems for retrieving contextual chunks.

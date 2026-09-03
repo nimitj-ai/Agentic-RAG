@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fintech AI Assistant</title>
+
+  <!-- Google Fonts & Libraries -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Highlight.js CSS for Code Highlighting -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+
+  <!-- React 18 & Babel CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Marked.js & Highlight.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #e0f2fe;
+      --primary-border: #bae6fd;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --bg-main: #f8fafc;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --border-color: #e2e8f0;
+      --border-hover: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --user-bubble: #0284c7;
+      --user-text: #ffffff;
+      --bot-bubble: #ffffff;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #root {
+      width: 100%;
+      height: 100%;
+      display: flex;
+    }
+
+    .app-container {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    /* Sidebar Styling */
+    .sidebar {
+      width: 280px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 40;
+      flex-shrink: 0;
+    }
+
+    .sidebar.collapsed {
+      transform: translateX(-100%);
+      position: absolute;
+    }
+
+    @media (min-width: 768px) {
+      .sidebar.collapsed {
+        transform: none;
+        width: 0;
+        overflow: hidden;
+        border-right: none;
+      }
+    }
+
+    .sidebar-header {
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .new-chat-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 0.65rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .new-chat-btn:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .sidebar-toggle-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sidebar-toggle-btn:hover {
+      background: var(--bg-main);
+      color: var(--text-main);
+    }
+
+    .search-box {
+      padding: 0.75rem 1rem 0.25rem 1rem;
+    }
+
+    .search-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.5rem 0.75rem 0.5rem 2.2rem;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      background: var(--bg-main);
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.75rem;
+      color: var(--text-light);
+      pointer-events: none;
+    }
+
+    .sidebar-conversations {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .conversation-group-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.5rem 0.5rem 0.25rem 0.5rem;
+    }
+
+    .conv-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .conv-item:hover {
+      background: var(--bg-main);
+      color: var(--text-main);
+    }
+
+    .conv-item.active {
+      background: var(--primary-light);
+      color: var(--primary-hover);
+      font-weight: 600;
+    }
+
+    .conv-info {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex: 1;
+      padding-right: 0.5rem;
+    }
+
+    .conv-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .conv-time {
+      font-size: 0.72rem;
+      color: var(--text-light);
+      margin-top: 0.1rem;
+    }
+
+    .conv-actions {
+      display: none;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .conv-item:hover .conv-actions {
+      display: flex;
+    }
+
+    .action-icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.2rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .action-icon-btn:hover {
+      color: var(--primary);
+    }
+
+    .action-icon-btn.delete:hover {
+      color: #ef4444;
+    }
+
+    .sidebar-user {
+      padding: 0.85rem 1rem;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .user-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .user-details {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .user-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .user-status {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Main Area Styling */
+    .main-workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      position: relative;
+      background: var(--bg-main);
+      overflow: hidden;
+    }
+
+    .top-navbar {
+      height: 56px;
+      padding: 0 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      background: #ffffff;
+      z-index: 10;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo-small {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .brand-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .brand-badge {
+      font-size: 0.68rem;
+      background: var(--primary-light);
+      color: var(--primary-hover);
+      padding: 0.15rem 0.45rem;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .ingest-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .ingest-btn:hover {
+      background: var(--bg-main);
+      border-color: var(--border-hover);
+    }
+
+    /* Content Area */
+    .content-container {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem;
+    }
+
+    /* Welcome Hero Empty State */
+    .welcome-container {
+      max-width: 680px;
+      width: 100%;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 2rem 1rem;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .welcome-logo-icon {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 10px 25px rgba(2, 132, 199, 0.25);
+      margin-bottom: 1.25rem;
+    }
+
+    .welcome-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .welcome-subtitle {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+      line-height: 1.5;
+    }
+
+    .suggestions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+      width: 100%;
+    }
+
+    .suggestion-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 1rem 1.15rem;
+      border-radius: 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .suggestion-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .suggestion-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+    }
+
+    .suggestion-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Chat Messages List */
+    .messages-wrapper {
+      max-width: 800px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      padding-bottom: 2rem;
+    }
+
+    .message-row {
+      display: flex;
+      gap: 0.85rem;
+      width: 100%;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .message-row.bot .message-avatar {
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #ffffff;
+    }
+
+    .message-content-box {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+    }
+
+    .message-row.user .message-content-box {
+      align-items: flex-end;
+    }
+
+    .message-bubble {
+      padding: 0.9rem 1.15rem;
+      border-radius: 16px;
+      font-size: 0.94rem;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .message-row.user .message-bubble {
+      background: var(--user-bubble);
+      color: var(--user-text);
+      border-bottom-right-radius: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .message-row.bot .message-bubble {
+      background: var(--bot-bubble);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-bottom-left-radius: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Meta Badges */
+    .message-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+      font-size: 0.72rem;
+    }
+
+    .strategy-badge {
+      padding: 0.15rem 0.5rem;
+      border-radius: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+    }
+
+    .strategy-badge.explicit_mention { background: #fef3c7; color: #b45309; }
+    .strategy-badge.conversation { background: #dbeafe; color: #1e40af; }
+    .strategy-badge.global { background: #f3e8ff; color: #6b21a8; }
+    .strategy-badge.hybrid { background: #d1fae5; color: #065f46; }
+
+    /* Markdown Elements */
+    .message-bubble p { margin-bottom: 0.75rem; }
+    .message-bubble p:last-child { margin-bottom: 0; }
+    .message-bubble ul, .message-bubble ol { margin-left: 1.25rem; margin-bottom: 0.75rem; }
+    .message-bubble table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.85rem; }
+    .message-bubble th, .message-bubble td { border: 1px solid var(--border-color); padding: 0.5rem 0.75rem; text-align: left; }
+    .message-bubble th { background: var(--bg-main); font-weight: 600; }
+    .message-bubble pre { background: #1e293b; color: #f8fafc; padding: 0.85rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.75rem 0; font-size: 0.85rem; }
+    .message-bubble code { font-family: monospace; background: rgba(0, 0, 0, 0.05); padding: 0.15rem 0.35rem; border-radius: 4px; font-size: 0.88rem; }
+    .message-bubble pre code { background: transparent; padding: 0; }
+
+    /* Attachment Tray & Chips Styling */
+    .attachments-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      width: 100%;
+    }
+
+    .attachment-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .attachment-chip .chip-name {
+      font-weight: 600;
+      color: var(--text-main);
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chip-status {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.1rem 0.4rem;
+      border-radius: 8px;
+    }
+
+    .chip-status.completed { background: #dcfce7; color: #15803d; }
+    .chip-status.indexing, .chip-status.pending { background: #fef3c7; color: #b45309; }
+    .chip-status.failed { background: #fee2e2; color: #b91c1c; }
+
+    .chip-remove-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-light);
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease;
+    }
+
+    .chip-remove-btn:hover { color: #ef4444; }
+
+    /* @ Mentions Dropdown */
+    .mentions-dropdown {
+      position: absolute;
+      bottom: calc(100% + 4px);
+      left: 1rem;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      width: 260px;
+      max-height: 180px;
+      overflow-y: auto;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mention-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .mention-item:hover {
+      background: var(--primary-light);
+      color: var(--primary-hover);
+    }
+
+    /* Input Footer Container */
+    .input-footer {
+      width: 100%;
+      max-width: 800px;
+      padding: 0 1rem 1.25rem 1rem;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .input-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 0.65rem 0.85rem;
+      display: flex;
+      align-items: flex-end;
+      gap: 0.5rem;
+      box-shadow: var(--shadow-md);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
+    }
+
+    .attach-file-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .attach-file-btn:hover {
+      background: var(--bg-main);
+      color: var(--primary);
+    }
+
+    textarea.chat-textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      padding: 0.4rem 0.25rem;
+      resize: none;
+      max-height: 140px;
+      min-height: 24px;
+      line-height: 1.5;
+    }
+
+    textarea.chat-textarea::placeholder { color: var(--text-light); }
+
+    .send-or-stop-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .send-or-stop-btn:hover { background: var(--primary-hover); transform: scale(1.05); }
+    .send-or-stop-btn.stop { background: #ef4444; }
+    .send-or-stop-btn.stop:hover { background: #dc2626; }
+    .send-or-stop-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .disclaimer-text {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-light);
+      margin-top: 0.5rem;
+    }
+
+    /* Modal Overlay */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      width: 90%;
+      max-width: 580px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-lg);
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .modal-header h3 { font-size: 1.15rem; font-weight: 700; }
+
+    .close-modal-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--primary-border);
+      background: var(--primary-light);
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .drop-zone:hover { border-color: var(--primary); }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 0.75rem 1.25rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow-lg);
+      z-index: 200;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // SVG Icons
+    const PlusIcon = () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>;
+    const TrashIcon = () => <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>;
+    const SidebarIcon = () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>;
+    const SearchIcon = () => <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>;
+    const PaperclipIcon = () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>;
+    const SendIcon = () => <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>;
+    const StopIcon = () => <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>;
+    const CheckIcon = () => <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>;
+    const AlertIcon = () => <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>;
+
+    function FintechApp() {
+      const [sidebarOpen, setSidebarOpen] = useState(true);
+      const [conversations, setConversations] = useState([]);
+      const [activeConvId, setActiveConvId] = useState(null);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [messages, setMessages] = useState([]);
+      const [inputQuery, setInputQuery] = useState('');
+      const [isStreaming, setIsStreaming] = useState(false);
+      const [attachedDocs, setAttachedDocs] = useState([]);
+      const [uploadModalOpen, setUploadModalOpen] = useState(false);
+      const [showMentions, setShowMentions] = useState(false);
+      const [toastMsg, setToastMsg] = useState('');
+
+      const textareaRef = useRef(null);
+      const messagesEndRef = useRef(null);
+      const fileInputRef = useRef(null);
+      const abortControllerRef = useRef(null);
+
+      // Fetch conversations on load
+      useEffect(() => {
+        loadConversations();
+      }, []);
+
+      // Fetch attached docs whenever active conversation changes
+      useEffect(() => {
+        if (activeConvId) {
+          loadConversationDocs(activeConvId);
+          loadConversationHistory(activeConvId);
+        } else {
+          setAttachedDocs([]);
+          setMessages([]);
+        }
+      }, [activeConvId]);
+
+      const loadConversations = async () => {
+        try {
+          const res = await fetch('/api/v1/conversations');
+          if (res.ok) {
+            const data = await res.json();
+            setConversations(data);
+            if (data.length > 0 && !activeConvId) {
+              setActiveConvId(data[0].id);
+            }
+          }
+        } catch (e) {
+          console.error('Error fetching conversations:', e);
+        }
+      };
+
+      const loadConversationHistory = async (convId) => {
+        try {
+          const res = await fetch(`/api/v1/conversations/${convId}`);
+          if (res.ok) {
+            const data = await res.json();
+            setMessages(data.messages || []);
+          }
+        } catch (e) {
+          console.error('Error fetching chat history:', e);
+        }
+      };
+
+      const loadConversationDocs = async (convId) => {
+        try {
+          const res = await fetch(`/api/v1/documents/conversations/${convId}`);
+          if (res.ok) {
+            const docs = await res.json();
+            setAttachedDocs(docs);
+          }
+        } catch (e) {
+          console.error('Error fetching conversation docs:', e);
+        }
+      };
+
+      const handleNewChat = async () => {
+        try {
+          const res = await fetch('/api/v1/conversations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: 'New Conversation' })
+          });
+          if (res.ok) {
+            const newConv = await res.json();
+            setConversations([newConv, ...conversations]);
+            setActiveConvId(newConv.id);
+            setMessages([]);
+            setAttachedDocs([]);
+          }
+        } catch (e) {
+          showToast('Failed to create new conversation');
+        }
+      };
+
+      const handleDeleteConv = async (e, convId) => {
+        e.stopPropagation();
+        try {
+          const res = await fetch(`/api/v1/conversations/${convId}`, { method: 'DELETE' });
+          if (res.ok) {
+            const remaining = conversations.filter(c => c.id !== convId);
+            setConversations(remaining);
+            if (activeConvId === convId) {
+              setActiveConvId(remaining.length > 0 ? remaining[0].id : null);
+            }
+            showToast('Conversation deleted');
+          }
+        } catch (e) {
+          showToast('Error deleting conversation');
+        }
+      };
+
+      const handleFileUpload = async (files) => {
+        if (!files || files.length === 0) return;
+        let convId = activeConvId;
+
+        // Auto-create conversation if none selected
+        if (!convId) {
+          const res = await fetch('/api/v1/conversations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: 'Document Chat' })
+          });
+          if (res.ok) {
+            const newConv = await res.json();
+            setConversations([newConv, ...conversations]);
+            convId = newConv.id;
+            setActiveConvId(convId);
+          }
+        }
+
+        for (let file of files) {
+          const formData = new FormData();
+          formData.append('file', file);
+
+          try {
+            const res = await fetch(`/api/v1/documents/conversations/${convId}/upload`, {
+              method: 'POST',
+              body: formData,
+            });
+            if (res.ok) {
+              showToast(`Uploaded ${file.name}`);
+              loadConversationDocs(convId);
+            }
+          } catch (e) {
+            showToast(`Upload failed for ${file.name}`);
+          }
+        }
+        setUploadModalOpen(false);
+      };
+
+      const handleDeleteDoc = async (docId) => {
+        try {
+          const res = await fetch(`/api/v1/documents/${docId}`, { method: 'DELETE' });
+          if (res.ok) {
+            setAttachedDocs(attachedDocs.filter(d => d.id !== docId));
+            showToast('Attachment removed');
+          }
+        } catch (e) {
+          showToast('Error removing attachment');
+        }
+      };
+
+      const handleInputChange = (e) => {
+        const val = e.target.value;
+        setInputQuery(val);
+
+        // Check if user typed '@'
+        if (val.endsWith('@')) {
+          setShowMentions(true);
+        } else if (!val.includes('@')) {
+          setShowMentions(false);
+        }
+      };
+
+      const insertMention = (filename) => {
+        const lastAtIndex = inputQuery.lastIndexOf('@');
+        const prefix = inputQuery.substring(0, lastAtIndex);
+        setInputQuery(`${prefix}@${filename} `);
+        setShowMentions(false);
+        if (textareaRef.current) textareaRef.current.focus();
+      };
+
+      const handleSendMessage = async (textToSend) => {
+        const query = textToSend || inputQuery;
+        if (!query.trim() || isStreaming) return;
+
+        let convId = activeConvId;
+        if (!convId) {
+          const res = await fetch('/api/conversations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: query.substring(0, 30) })
+          });
+          if (res.ok) {
+            const newConv = await res.json();
+            setConversations([newConv, ...conversations]);
+            convId = newConv.id;
+            setActiveConvId(convId);
+          }
+        }
+
+        const userMsg = { id: Date.now().toString(), role: 'user', content: query };
+        const assistantMsg = { id: (Date.now() + 1).toString(), role: 'assistant', content: '', strategy: 'conversation' };
+
+        setMessages(prev => [...prev, userMsg, assistantMsg]);
+        setInputQuery('');
+        setIsStreaming(true);
+        setShowMentions(false);
+
+        abortControllerRef.current = new AbortController();
+
+        try {
+          const res = await fetch('/api/v1/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: query, conversation_id: convId }),
+            signal: abortControllerRef.current.signal
+          });
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            const lines = buffer.split('\n\n');
+            buffer = lines.pop() || '';
+
+            for (let line of lines) {
+              if (line.startsWith('data: ')) {
+                const dataStr = line.replace('data: ', '').trim();
+                if (!dataStr) continue;
+                try {
+                  const payload = JSON.parse(dataStr);
+                  if (payload.type === 'metadata') {
+                    setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, strategy: payload.retrieval_strategy } : m));
+                  } else if (payload.type === 'content') {
+                    setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content: m.content + payload.content } : m));
+                  }
+                } catch (err) {}
+              }
+            }
+          }
+        } catch (e) {
+          if (e.name !== 'AbortError') {
+            setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, content: 'Error generating response.' } : m));
+          }
+        } finally {
+          setIsStreaming(false);
+        }
+      };
+
+      const showToast = (msg) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(''), 3000);
+      };
+
+      const filteredConversations = conversations.filter(c =>
+        c.title.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+      return (
+        <div className="app-container">
+          {/* Sidebar */}
+          <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
+            <div className="sidebar-header">
+              <button className="new-chat-btn" onClick={handleNewChat}>
+                <PlusIcon /> New Chat
+              </button>
+              <button className="sidebar-toggle-btn" onClick={() => setSidebarOpen(false)}>
+                <SidebarIcon />
+              </button>
+            </div>
+
+            <div className="search-box">
+              <div className="search-input-wrapper">
+                <span className="search-icon"><SearchIcon /></span>
+                <input
+                  type="text"
+                  className="search-input"
+                  placeholder="Search conversations..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="sidebar-conversations">
+              <div className="conversation-group-title">Recent Conversations</div>
+              {filteredConversations.length === 0 ? (
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', padding: '0.5rem' }}>No conversations</div>
+              ) : (
+                filteredConversations.map(conv => (
+                  <div
+                    key={conv.id}
+                    className={`conv-item ${conv.id === activeConvId ? 'active' : ''}`}
+                    onClick={() => setActiveConvId(conv.id)}
+                  >
+                    <div className="conv-info">
+                      <span className="conv-title">{conv.title}</span>
+                    </div>
+                    <div className="conv-actions">
+                      <button className="action-icon-btn delete" onClick={(e) => handleDeleteConv(e, conv.id)}><TrashIcon /></button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="sidebar-user">
+              <div className="user-avatar">DR</div>
+              <div className="user-details">
+                <span className="user-name">Financial Analyst</span>
+                <span className="user-status">● Hybrid RAG Ready</span>
+              </div>
+            </div>
+          </aside>
+
+          {/* Main Area */}
+          <main className="main-workspace">
+            <div className="top-navbar">
+              <div className="nav-left">
+                {!sidebarOpen && (
+                  <button className="sidebar-toggle-btn" onClick={() => setSidebarOpen(true)}><SidebarIcon /></button>
+                )}
+                <div className="brand-name">
+                  <div className="brand-logo-small">H</div>
+                  Fintech AI
+                  <span className="brand-badge">Scoped Docs</span>
+                </div>
+              </div>
+              <button className="ingest-btn" onClick={() => setUploadModalOpen(true)}>
+                <PaperclipIcon /> Attach Document
+              </button>
+            </div>
+
+            <div className="content-container">
+              {messages.length === 0 ? (
+                <div className="welcome-container">
+                  <div className="welcome-logo-icon">
+                    <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                      <path d="M4.8 2.3A.3.3 0 0 0 4.5 2.6V5h-2.1a.3.3 0 0 0-.3.3v1.8a.3.3 0 0 0 .3.3H4.5v2.4a.3.3 0 0 0 .3.3h1.8a.3.3 0 0 0 .3-.3V7.4h2.4a.3.3 0 0 0 .3-.3V5.3a.3.3 0 0 0-.3-.3H6.6V2.6a.3.3 0 0 0-.3-.3H4.8z"></path>
+                      <path d="M19.5 7.5A2.5 2.5 0 0 0 17 10v7a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-4"></path>
+                    </svg>
+                  </div>
+                  <h1 className="welcome-title">Conversation-Centric Document RAG</h1>
+                  <p className="welcome-subtitle">Upload reports to this chat session or use @filename to query specific documents.</p>
+                </div>
+              ) : (
+                <div className="messages-wrapper">
+                  {messages.map((msg) => (
+                    <div key={msg.id} className={`message-row ${msg.role}`}>
+                      {msg.role === 'assistant' && <div className="message-avatar">H</div>}
+                      <div className="message-content-box">
+                        {msg.role === 'assistant' && msg.strategy && (
+                          <div className="message-meta">
+                            <span className={`strategy-badge ${msg.strategy}`}>{msg.strategy.replace('_', ' ')}</span>
+                          </div>
+                        )}
+                        <div className="message-bubble">
+                          {msg.role === 'assistant' ? (
+                            <div dangerouslySetInnerHTML={{ __html: marked.parse(msg.content || '') }} />
+                          ) : (
+                            msg.content
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  <div ref={messagesEndRef} />
+                </div>
+              )}
+            </div>
+
+            {/* Input Footer Area */}
+            <div className="input-footer">
+              {/* Mentions Dropdown */}
+              {showMentions && attachedDocs.length > 0 && (
+                <div className="mentions-dropdown">
+                  {attachedDocs.map(doc => (
+                    <div key={doc.id} className="mention-item" onClick={() => insertMention(doc.filename)}>
+                      📄 <span>{doc.filename}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Attachment Chips Tray */}
+              {attachedDocs.length > 0 && (
+                <div className="attachments-tray">
+                  {attachedDocs.map(doc => (
+                    <div key={doc.id} className="attachment-chip">
+                      <span>📄</span>
+                      <span className="chip-name">{doc.filename}</span>
+                      <span className={`chip-status ${doc.status}`}>
+                        {doc.status === 'completed' ? '✔ Indexed' : doc.status === 'failed' ? '❌ Failed' : '⏳ Indexing'}
+                      </span>
+                      <button className="chip-remove-btn" onClick={() => handleDeleteDoc(doc.id)} title="Remove attachment">&times;</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="input-box">
+                <button className="attach-file-btn" onClick={() => fileInputRef.current.click()} title="Attach Document"><PaperclipIcon /></button>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  style={{ display: 'none' }}
+                  multiple
+                  accept=".pdf,.txt,.docx"
+                  onChange={(e) => handleFileUpload(e.target.files)}
+                />
+                <textarea
+                  ref={textareaRef}
+                  className="chat-textarea"
+                  placeholder="Ask a question or type @ to mention attached files..."
+                  rows="1"
+                  value={inputQuery}
+                  onChange={handleInputChange}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
+                />
+                {isStreaming ? (
+                  <button className="send-or-stop-btn stop" onClick={() => abortControllerRef.current?.abort()}><StopIcon /></button>
+                ) : (
+                  <button className="send-or-stop-btn" onClick={() => handleSendMessage()} disabled={!inputQuery.trim()}><SendIcon /></button>
+                )}
+              </div>
+              <div className="disclaimer-text">Fintech AI retrieves conversation-scoped files first before falling back to global knowledge.</div>
+            </div>
+          </main>
+
+          {/* Modal */}
+          {uploadModalOpen && (
+            <div className="modal-overlay" onClick={() => setUploadModalOpen(false)}>
+              <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header">
+                  <h3>Attach Document to Active Conversation</h3>
+                  <button className="close-modal-btn" onClick={() => setUploadModalOpen(false)}>&times;</button>
+                </div>
+                <div className="drop-zone" onClick={() => fileInputRef.current.click()}>
+                  <p style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-main)' }}>Click to upload financial PDF / DOCX / TXT</p>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Files will be indexed exclusively for this conversation session.</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {toastMsg && <div className="toast">{toastMsg}</div>}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<FintechApp />);
+  </script>
+</body>
+</html>

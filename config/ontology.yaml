@@ -1,0 +1,61 @@
+domain: healthcare
+
+entity_types:
+  Medication:
+    description: "Pharmaceutical drugs, vaccines, and therapeutic compounds (e.g., Metformin, Amoxicillin, Lisinopril)"
+  Brand:
+    description: "Pharmaceutical companies and medical device manufacturers (e.g., Pfizer, Novartis, Roche)"
+  ActiveSubstance:
+    description: "Active pharmaceutical ingredients or chemical compounds"
+  Disease:
+    description: "Medical conditions, syndromes, and diseases (e.g., Type 2 Diabetes, Hypertension, Pneumonia)"
+  Symptom:
+    description: "Clinical symptoms and patient complaints (e.g., High Blood Pressure, Fever, Shortness of Breath, Fatigue)"
+  Patient:
+    description: "Patient demographic segments or case profiles"
+  AgeGroup:
+    description: "Patient life stages or age bands (e.g., Pediatric, Adult, Geriatric)"
+  Specialty:
+    description: "Medical specialties and clinical departments (e.g., Cardiology, Oncology, Neurology)"
+  Treatment:
+    description: "Therapeutic procedures, surgeries, lifestyle interventions, and therapies"
+  LabTest:
+    description: "Diagnostic tests, blood panels, imaging, and biometrics (e.g., HbA1c, Fasting Blood Glucose, Chest X-Ray)"
+
+relationship_types:
+  CONTAINS_SUBSTANCE:
+    source: Medication
+    target: ActiveSubstance
+    description: "Medication contains an active chemical substance"
+  PRODUCED_BY:
+    source: Medication
+    target: Brand
+    description: "Medication manufactured by a pharmaceutical brand"
+  TREATS_DISEASE:
+    source: [Medication, Treatment]
+    target: Disease
+    description: "Medication or treatment is indicated for a disease"
+  ALLEVIATES_SYMPTOM:
+    source: [Medication, Treatment]
+    target: Symptom
+    description: "Medication or treatment alleviates a symptom"
+  PRESENTS_SYMPTOM:
+    source: Disease
+    target: Symptom
+    description: "Disease typically manifests with a symptom"
+  DIAGNOSED_WITH:
+    source: Patient
+    target: Disease
+    description: "Patient is diagnosed with a disease"
+  REQUIRES_TEST:
+    source: [Disease, Medication]
+    target: LabTest
+    description: "Disease diagnosis or medication monitoring requires a laboratory test"
+  MANAGED_BY_SPECIALTY:
+    source: Disease
+    target: Specialty
+    description: "Disease is primarily managed by a medical specialty"
+  RELATED_TO:
+    source: "*"
+    target: "*"
+    description: "General relationship between healthcare entities"

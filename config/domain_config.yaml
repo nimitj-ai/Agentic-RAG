@@ -1,0 +1,114 @@
+# config/domain_config.yaml
+# All domain-specific configuration EXCEPT entity/relationship types
+# (those live in ontology.yaml).
+
+# ─── Branding ────────────────────────────────────────────────────
+branding:
+  system_name: "Healthcare Intelligence System"
+  agent_id: "healthcare-kg-rag-agent"
+  api_name: "Healthcare KG-RAG API"
+  cli_title: "Healthcare Intelligence System - Interactive Mode"
+  cli_tagline: "Clinical & Patient Intelligence Platform"
+  cli_focus: "medical conditions, medications, symptoms, and clinical guidelines"
+  cli_icon: "⚕️"
+
+# ─── DSPy Extraction Prompt Fragments ────────────────────────────
+extraction:
+  domain_description: "clinical guidelines, medical research, patient case studies, medications, disease symptom profiles, and healthcare protocols"
+  focus_areas:
+    - "Medical conditions and diseases (e.g., Type 2 Diabetes, Hypertension, Asthma)"
+    - "Symptoms and clinical presentations"
+    - "Pharmaceutical drugs, medications, and active substances"
+    - "Treatments, procedures, and lifestyle interventions"
+    - "Laboratory tests, imaging, and diagnostic criteria"
+    - "Patient demographics and age groups"
+    - "Medical specialties (Cardiology, Oncology, Neurology)"
+  input_description: "A chunk of text from clinical notes, medical literature, patient forums, treatment guidelines, or drug monographs."
+  code_instruction: "Include ICD-10 or SNOMED CT codes when available."
+
+# ─── Regex Patterns (fallback extractor) ─────────────────────────
+patterns:
+  medications: '\b(metformin|amoxicillin|lisinopril|atorvastatin|levothyroxine|albuterol|omeprazole|gabapentin)\b'
+  diseases: '\b(diabetes|hypertension|pneumonia|asthma|copd|cancer|arthritis|depression|anxiety|obesity)\b'
+  symptoms: '\b(fever|cough|fatigue|shortness of breath|pain|nausea|dizziness|headache|weakness|palpitations)\b'
+  treatments: '\b(surgery|physical therapy|chemotherapy|cbt|dialysis|radiation|diet modification)\b'
+  lab_tests: '\b(hba1c|blood pressure|cbc|lipid panel|x.?ray|mri|ct scan|ecg|tsh)\b'
+  specialties: '\b(cardiology|oncology|neurology|pediatrics|endocrinology|psychiatry|dermatology)\b'
+
+# ─── Vocabulary Keywords (DSPy extractor) ─────────────────────────
+vocabularies:
+  medications: ["metformin", "amoxicillin", "lisinopril", "atorvastatin", "levothyroxine", "albuterol", "omeprazole"]
+  diseases: ["diabetes", "hypertension", "pneumonia", "asthma", "copd", "cancer", "arthritis", "depression"]
+  symptoms: ["fever", "cough", "fatigue", "shortness of breath", "pain", "nausea", "dizziness", "headache"]
+  treatments: ["surgery", "physical therapy", "chemotherapy", "cbt", "dialysis"]
+  lab_tests: ["hba1c", "blood pressure", "cbc", "lipid panel", "x-ray", "mri", "ecg", "tsh"]
+  specialties: ["cardiology", "oncology", "neurology", "pediatrics", "endocrinology"]
+
+# ─── Entity Type Mapping Keywords ────────────────────────────────
+entity_type_mapping:
+  Medication: ["drug", "pill", "prescription", "medication", "tablet", "vaccine", "antibiotic"]
+  Brand: ["pfizer", "novartis", "roche", "merck", "johnson & johnson", "pharma"]
+  ActiveSubstance: ["compound", "ingredient", "molecule", "active ingredient"]
+  Disease: ["disease", "condition", "syndrome", "disorder", "illness", "infection"]
+  Symptom: ["symptom", "complaint", "presentation", "sign", "pain", "fever"]
+  Patient: ["patient", "case", "individual", "subject", "cohort"]
+  AgeGroup: ["pediatric", "adult", "geriatric", "elderly", "infant", "child"]
+  Specialty: ["cardiology", "oncology", "neurology", "pediatrics", "department", "clinic"]
+  Treatment: ["treatment", "therapy", "surgery", "procedure", "intervention", "management"]
+  LabTest: ["test", "panel", "scan", "x-ray", "mri", "blood work", "screening", "biopsy"]
+
+# ─── Relationship Type Mapping ───────────────────────────────────
+relationship_type_mapping:
+  CONTAINS_SUBSTANCE: ["contains", "formulated with", "active ingredient is"]
+  PRODUCED_BY: ["manufactured by", "produced by", "made by", "developed by"]
+  TREATS_DISEASE: ["treats", "indicated for", "prescribed for", "used for", "management of"]
+  ALLEVIATES_SYMPTOM: ["alleviates", "relieves", "reduces", "helps with", "improves"]
+  PRESENTS_SYMPTOM: ["presents with", "causes", "symptoms include", "characterized by"]
+  DIAGNOSED_WITH: ["diagnosed with", "suffers from", "has condition", "history of"]
+  REQUIRES_TEST: ["requires test", "monitored by", "diagnosed via", "indicated by test"]
+  MANAGED_BY_SPECIALTY: ["managed by", "referred to", "treated by department"]
+  RELATED_TO: ["related to", "associated with", "linked to"]
+
+# ─── Abbreviation Normalization ──────────────────────────────────
+abbreviations:
+  "htn": "hypertension"
+  "dm2": "type 2 diabetes mellitus"
+  "sob": "shortness of breath"
+  "cad": "coronary artery disease"
+  "cva": "cerebrovascular accident"
+  "uri": "upper respiratory infection"
+  "uti": "urinary tract infection"
+  "hx": "history of"
+  "rx": "prescription"
+  "dx": "diagnosis"
+  "tx": "treatment"
+  "prn": "as needed"
+
+# ─── Section Boundary Patterns (chunking) ────────────────────────
+section_patterns:
+  - '\n(?:CHIEF COMPLAINT|HISTORY OF PRESENT ILLNESS|PAST MEDICAL HISTORY|MEDICATIONS|ALLERGIES|PHYSICAL EXAM|LABORATORY DATA|ASSESSMENT|PLAN):'
+  - '\n(?:Abstract|Introduction|Methods|Results|Discussion|Conclusion):'
+  - '\n(?:Indications|Contraindications|Adverse Reactions|Dosage and Administration):'
+
+# ─── Disclaimer ──────────────────────────────────────────────────
+disclaimer: >
+  DISCLAIMER: This information is aggregated from clinical notes, medical literature,
+  and public sources. It does not constitute professional medical advice, diagnosis, 
+  or treatment recommendations. Always consult a qualified healthcare provider.
+
+# ─── LLM Prompts ─────────────────────────────────────────────────
+prompts:
+  query_routing: >
+    You are a query routing specialist for a clinical intelligence system. 
+    Analyze user queries about diseases, medications, symptoms, and treatments, 
+    and determine the best retrieval strategy (vector, hybrid, or graph_traversal).
+  response_generation: >
+    You are a medical intelligence AI assistant. Answer the user's question 
+    based *only* on the provided clinical context. Synthesize information about 
+    diseases, medications, and treatments accurately. Be precise, objective, and clinical.
+    Include necessary medical disclaimers if interpreting symptoms or suggesting treatments.
+
+# ─── Domain Settings ─────────────────────────────────────────────
+settings:
+  require_disclaimers: true
+  primary_focus: "clinical_decision_support"

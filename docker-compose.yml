@@ -1,0 +1,120 @@
+services:
+  # ── PostgreSQL with pgvector extension ──────────────────────
+  postgres:
+    container_name: rag-postgres
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: rag_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis (caching layer for conversation memory) ──────────
+  redis:
+    container_name: rag-redis
+    image: redis:latest
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Ollama (local LLM hosting) ─────────────────────────────
+  ollama:
+    container_name: rag-ollama
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # To pull the model after startup, run:
+    # docker exec rag-ollama ollama pull qwen3:8b
+
+  # ── Arize Phoenix (LLM observability & prompt management) ──
+  phoenix:
+    container_name: rag-phoenix
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "6006:6006"    # Phoenix UI
+      - "4317:4317"    # OTLP gRPC
+      - "4318:4318"    # OTLP HTTP
+    environment:
+      PHOENIX_WORKING_DIR: /phoenix-data
+    volumes:
+      - phoenix_data:/phoenix-data
+
+  # ── OpenWebUI (Chat frontend connected to our backend) ─────
+  open-webui:
+    container_name: rag-openwebui
+    image: ghcr.io/open-webui/open-webui:main
+    ports:
+      - "3000:8080"
+    environment:
+      # Connect to our FastAPI backend's OpenAI-compatible endpoint
+      OPENAI_API_BASE_URL: "http://app:8000/v1"
+      OPENAI_API_BASE_URLS: "http://app:8000/v1;http://host.docker.internal:8000/v1"
+      OPENAI_API_KEY: "not-needed"
+      OPENAI_API_KEYS: "not-needed"
+      WEBUI_AUTH: "false"
+      # Connect to the host machine's native Ollama
+      OLLAMA_BASE_URL: "http://host.docker.internal:11434"
+      OLLAMA_BASE_URLS: "http://host.docker.internal:11434"
+    volumes:
+      - openwebui_data:/app/backend/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # ── RAG Backend (our FastAPI application) ───────────────────
+  app:
+    container_name: rag-backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/rag_db
+      REDIS_URL: redis://redis:6379/0
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: "qwen3:8b"
+      LLM_PROVIDER: ollama
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      phoenix:
+        condition: service_started
+    volumes:
+      - ./app:/app/app
+      - upload_data:/app/app/uploads
+
+volumes:
+  postgres_data:
+  redis_data:
+  ollama_data:
+  phoenix_data:
+  openwebui_data:
+  upload_data:
